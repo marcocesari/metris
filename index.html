@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+
+    <!-- Skip cache so new builds are picked up on reload. -->
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#000000">
+    <link rel="manifest" href="manifest.webmanifest">
+
+    <title>Metris</title>
+
+    <link rel="stylesheet" type="text/css" href="style.css">
+
+    <!-- p5 lives in libraries/ so the game is fully self-contained (no CDN). -->
+    <script src="libraries/p5.min.js"></script>
+  </head>
+
+  <body>
+    <!-- constants & data (load first) -->
+    <script src="src/constants.js?v=1"></script>
+    <script src="src/pieces.js?v=1"></script>
+    <script src="src/board.js?v=1"></script>
+
+    <!-- systems -->
+    <script src="src/input.js?v=1"></script>
+
+    <!-- rendering & UI -->
+    <script src="src/render.js?v=1"></script>
+    <script src="src/hud.js?v=1"></script>
+
+    <!-- main entry point -->
+    <script src="sketch.js?v=1"></script>
+  </body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metris — block preview</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0; padding: 2.5rem 1.5rem;
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #f4f4f5; color: #18181b;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { background: #18181b; color: #e4e4e7; }
+    .card { background: #27272a; border-color: #3f3f46; }
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+  .sub { opacity: .65; margin: 0 0 2rem; }
+  h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .06em; opacity: .7; margin: 2.5rem 0 .75rem; }
+  .card {
+    background: #fff; border: 1px solid #e4e4e7; border-radius: 12px;
+    padding: 1.25rem; overflow-x: auto;
+  }
+  .card img { display: block; max-width: 100%; height: auto; }
+  /* Sheets are transparent PNGs; a dark panel keeps white caps and dark hats both readable. */
+  .stage { background: #3f3f46; border-color: #52525b; }
+  .row { display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: flex-start; }
+  .row > div { flex: 1 1 240px; }
+  .checker {
+    background-image:
+      linear-gradient(45deg, #d4d4d8 25%, transparent 25%, transparent 75%, #d4d4d8 75%),
+      linear-gradient(45deg, #d4d4d8 25%, transparent 25%, transparent 75%, #d4d4d8 75%);
+    background-size: 20px 20px; background-position: 0 0, 10px 10px;
+  }
+  .checker img { width: 150px; margin: 0 auto; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Metris — block preview</h1>
+  <p class="sub">Regenerate with <code>python3 make_blocks.py</code>, then refresh this page.</p>
+
+  <h2>Mario blocks</h2>
+  <div class="card stage"><img src="metris_blocks_mario.png" alt="Tetromino pieces built from Mario heads"></div>
+
+  <h2>Toad blocks</h2>
+  <div class="card stage"><img src="metris_blocks_toad.png" alt="Tetromino pieces built from Toad heads"></div>
+
+  <h2>Head cutouts</h2>
+  <div class="row">
+    <div><div class="card checker"><img src="mario_head.png" alt="Mario's head, transparent, outline removed"></div></div>
+    <div><div class="card checker"><img src="toad_head.png" alt="Toad's head, transparent, cut from the body"></div></div>
+    <div><div class="card"><img src="tetris_examples.jpg" alt="Original Tetris piece reference"></div></div>
+  </div>
+</div>
+</body>
+</html>

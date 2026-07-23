@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metris — annotator</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #18181b; color: #e4e4e7;
+    display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+  }
+  header { padding: .75rem 1rem; border-bottom: 1px solid #3f3f46; }
+  h1 { font-size: 1rem; margin: 0 0 .6rem; font-weight: 600; }
+  .bar { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .sep { width: 1px; height: 24px; background: #3f3f46; margin: 0 .25rem; }
+  button, select {
+    font: inherit; color: #e4e4e7; background: #27272a;
+    border: 1px solid #3f3f46; border-radius: 7px; padding: .35rem .7rem; cursor: pointer;
+  }
+  button:hover, select:hover { background: #3f3f46; }
+  button.on { background: #2563eb; border-color: #3b82f6; color: #fff; }
+  .swatch { width: 26px; height: 26px; padding: 0; border-radius: 50%; }
+  .swatch.on { outline: 2px solid #fff; outline-offset: 2px; }
+  label { display: flex; align-items: center; gap: .4rem; opacity: .8; }
+  input[type=range] { width: 110px; }
+  #stage { flex: 1; overflow: auto; display: grid; place-items: center; padding: 1.5rem; }
+  #pad { position: relative; line-height: 0; box-shadow: 0 8px 30px #0008; }
+  #pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #pad canvas#base { position: relative; }
+  #ink { cursor: crosshair; touch-action: none; }
+  .light { background: #fff; }
+  .dark  { background: #3f3f46; }
+  .checker {
+    background-color: #fff;
+    background-image:
+      linear-gradient(45deg, #c7c7cc 25%, transparent 25%, transparent 75%, #c7c7cc 75%),
+      linear-gradient(45deg, #c7c7cc 25%, transparent 25%, transparent 75%, #c7c7cc 75%);
+    background-size: 24px 24px; background-position: 0 0, 12px 12px;
+  }
+  #status { margin-left: auto; opacity: .7; font-size: .85rem; }
+  .hint { opacity: .55; font-size: .82rem; padding: 0 1rem .7rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Metris annotator — draw on an image, then Save for Claude</h1>
+  <div class="bar">
+    <select id="pick"></select>
+    <button id="bg">Backdrop</button>
+    <span class="sep"></span>
+    <button class="swatch on" style="background:#ff1744" data-color="#ff1744"></button>
+    <button class="swatch" style="background:#00e676" data-color="#00e676"></button>
+    <button class="swatch" style="background:#2979ff" data-color="#2979ff"></button>
+    <button class="swatch" style="background:#ffea00" data-color="#ffea00"></button>
+    <button class="swatch" style="background:#000"    data-color="#000000"></button>
+    <label>size <input type="range" id="size" min="1" max="40" value="5"></label>
+    <span class="sep"></span>
+    <button id="erase">Eraser</button>
+    <button id="undo">Undo</button>
+    <button id="clear">Clear</button>
+    <span class="sep"></span>
+    <button id="save" class="on">Save for Claude</button>
+    <span id="status"></span>
+  </div>
+</header>
+<p class="hint">Drop an image file anywhere to annotate something else. Cmd/Ctrl+Z undoes. Saves land in <code>annotations/</code>.</p>
+<div id="stage">
+  <div id="pad" class="checker">
+    <canvas id="base"></canvas>
+    <canvas id="ink"></canvas>
+  </div>
+</div>
+
+<script>
+const IMAGES = [
+  'metris_blocks_mario.png', 'metris_blocks_toad.png',
+  'mario_head.png', 'toad_head.png',
+  "mario's_head.jpg", "toad's_head.jpg", 'tetris_examples.jpg',
+];
+const BACKDROPS = ['checker', 'dark', 'light'];
+
+const pad = document.getElementById('pad');
+const base = document.getElementById('base'), bctx = base.getContext('2d');
+const ink  = document.getElementById('ink'),  ictx = ink.getContext('2d');
+const pick = document.getElementById('pick'), status = document.getElementById('status');
+
+let color = '#ff1744', size = 5, erasing = false, bgIndex = 0;
+let drawing = false, undoStack = [], label = '';
+
+IMAGES.forEach(src => pick.add(new Option(src, src)));
+
+function fit(img) {
+  // Cap on-screen size, but keep the canvas at native resolution so saves stay sharp.
+  base.width = ink.width = img.naturalWidth;
+  base.height = ink.height = img.naturalHeight;
+  const scale = Math.min(1, (window.innerWidth - 80) / img.naturalWidth,
+                            (window.innerHeight - 220) / img.naturalHeight);
+  pad.style.width = (img.naturalWidth * scale) + 'px';
+  pad.style.height = (img.naturalHeight * scale) + 'px';
+  bctx.clearRect(0, 0, base.width, base.height);
+  bctx.drawImage(img, 0, 0);
+  ictx.clearRect(0, 0, ink.width, ink.height);
+  undoStack = [];
+}
+
+function load(src, name) {
+  const img = new Image();
+  img.onload = () => { fit(img); label = (name || src).replace(/\.[^.]+$/, ''); };
+  img.onerror = () => status.textContent = 'could not load ' + src;
+  img.src = src;
+}
+
+pick.onchange = () => load(pick.value);
+load(IMAGES[0]);
+
+document.getElementById('bg').onclick = () => {
+  bgIndex = (bgIndex + 1) % BACKDROPS.length;
+  pad.className = BACKDROPS[bgIndex];
+};
+
+document.querySelectorAll('.swatch').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.swatch').forEach(s => s.classList.remove('on'));
+  b.classList.add('on');
+  color = b.dataset.color;
+  erasing = false;
+  document.getElementById('erase').classList.remove('on');
+});
+
+document.getElementById('size').oninput = e => size = +e.target.value;
+document.getElementById('erase').onclick = e => {
+  erasing = !erasing;
+  e.target.classList.toggle('on', erasing);
+};
+document.getElementById('clear').onclick = () => {
+  push(); ictx.clearRect(0, 0, ink.width, ink.height);
+};
+document.getElementById('undo').onclick = undo;
+
+function push() {
+  undoStack.push(ictx.getImageData(0, 0, ink.width, ink.height));
+  if (undoStack.length > 25) undoStack.shift();
+}
+function undo() {
+  const prev = undoStack.pop();
+  if (prev) ictx.putImageData(prev, 0, 0);
+}
+addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); undo(); }
+});
+
+function at(e) {
+  const r = ink.getBoundingClientRect();
+  return [(e.clientX - r.left) * ink.width / r.width,
+          (e.clientY - r.top) * ink.height / r.height];
+}
+
+ink.addEventListener('pointerdown', e => {
+  ink.setPointerCapture(e.pointerId);
+  push();
+  drawing = true;
+  ictx.lineCap = ictx.lineJoin = 'round';
+  ictx.beginPath();
+  ictx.moveTo(...at(e));
+});
+ink.addEventListener('pointermove', e => {
+  if (!drawing) return;
+  // Pressure from a stylus modulates width; mouse/trackpad report 0.5 and stay constant.
+  const w = size * (e.pressure && e.pressure !== 0.5 ? 0.4 + 1.2 * e.pressure : 1);
+  ictx.globalCompositeOperation = erasing ? 'destination-out' : 'source-over';
+  ictx.strokeStyle = color;
+  ictx.lineWidth = w;
+  ictx.lineTo(...at(e));
+  ictx.stroke();
+  ictx.beginPath();
+  ictx.moveTo(...at(e));
+});
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
+  ink.addEventListener(ev, () => drawing = false);
+
+document.getElementById('save').onclick = async () => {
+  const out = document.createElement('canvas');
+  out.width = base.width; out.height = base.height;
+  const o = out.getContext('2d');
+  o.fillStyle = bgIndex === 1 ? '#3f3f46' : '#ffffff';  // flatten so transparency isn't black
+  o.fillRect(0, 0, out.width, out.height);
+  o.drawImage(base, 0, 0);
+  o.drawImage(ink, 0, 0);
+
+  status.textContent = 'saving…';
+  try {
+    const r = await fetch('/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label, png: out.toDataURL('image/png') }),
+    });
+    status.textContent = 'saved ' + (await r.json()).saved;
+  } catch (err) {
+    status.textContent = 'save failed — is annotate_server.py running?';
+  }
+};
+
+// Drag in any other image to mark it up.
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) load(URL.createObjectURL(f), f.name);
+});
+</script>
+</body>
+</html>

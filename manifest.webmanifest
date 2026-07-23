@@ -1,0 +1,10 @@
+{
+  "name": "Metris",
+  "short_name": "Metris",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#0a0b10",
+  "theme_color": "#0a0b10",
+  "start_url": "./",
+  "scope": "./"
+}
