@@ -1,14 +1,25 @@
 """Generate Metris blocks: the Tetris tetrominoes with every cell replaced by a character's head.
 
-One sheet per character. Add a new character by dropping its art in the folder and adding an
+One sheet per character. Add a new character by dropping its art in `sources/` and adding an
 entry to CHARACTERS below.
+
+Paths are resolved relative to this file, so it runs the same from any working directory:
+  sources/            <- input art (referenced by CHARACTERS[*]["src"])
+  ../assets/heads/     <- game-consumed head sprites ({name}_head.png)
+  reference/           <- eyeball-only preview sheets (metris_blocks_{name}.png)
 """
 
 from collections import deque
+from pathlib import Path
 
 import cv2
 import numpy as np
 from PIL import Image, ImageFilter
+
+HERE = Path(__file__).resolve().parent
+SOURCES = HERE / "sources"                       # input art
+HEADS_OUT = HERE.parent / "assets" / "heads"     # what the p5 game loads
+REFERENCE_OUT = HERE / "reference"               # preview sheets, not used by the game
 
 CELL = 96          # rendered size of one tetromino cell
 PAD = 28           # padding around the whole sheet
@@ -47,6 +58,15 @@ def cut_flat_background(path, light_above=150):
 
     rgb = np.asarray(img)
     alpha = np.where(bg, 0, 255).astype(np.uint8)
+
+    # Keep only the largest opaque island. A dark frame or scan border around the art is
+    # never light, so the flood fill can't reach it — it survives as a ring that pins the
+    # crop box to the full image. Dropping all but the biggest blob discards it (and stray
+    # specks) while leaving the head, which is always the largest.
+    n, lab, stats, _ = cv2.connectedComponentsWithStats((alpha > 0).astype(np.uint8), 8)
+    if n > 1:
+        biggest = 1 + np.argmax(stats[1:, cv2.CC_STAT_AREA])
+        alpha = np.where(lab == biggest, alpha, 0).astype(np.uint8)
     return rgb, alpha
 
 
@@ -66,6 +86,16 @@ def strip_outline(rgb, alpha, dark_below=95, max_shave=24):
             break  # the rim is mostly colour now, so the ink ring is gone
         shaved = cv2.erode(shaved, np.ones((3, 3), np.uint8), iterations=1)
     return cv2.erode(shaved, np.ones((3, 3), np.uint8), iterations=1)  # anti-aliased fringe
+
+
+def load_precut(path):
+    """For art that is already cut out to a transparent PNG: trust its own alpha as the mask.
+
+    No cutting needed — finish() still crops the transparent margin and squares it, so the
+    game (which draws every head into a square cell) doesn't stretch it.
+    """
+    a = np.asarray(Image.open(path).convert("RGBA"))
+    return a[..., :3].copy(), a[..., 3].copy()
 
 
 def despill(rgb, headroom=6):
@@ -154,16 +184,32 @@ def finish(rgb, alpha, pad_ratio=0.04):
 # ------------------------------------------------------------------------ characters
 
 CHARACTERS = {
-    # Flat sticker art: flood-fill the pale checkered background, then drop the black ink ring.
+    # Hand-cut to a transparent PNG, so the pipeline just squares it and rebuilds the sheet —
+    # src is the game sprite itself, and the write-back is idempotent. (The flat sticker art
+    # this replaced used cut_flat_background + strip_outline; that strategy stays available for
+    # future flat-art characters — see cut_flat_background / strip_outline above.)
     "mario": dict(
-        src="mario's_head.jpg",
-        cut=lambda p: (lambda rgb, a: (rgb, strip_outline(rgb, a)))(*cut_flat_background(p)),
+        src=str(HEADS_OUT / "mario_head.png"),
+        cut=load_precut,
     ),
-    # 3D render in a level: GrabCut. The box stops just short of the cap on the right and
-    # just above the vest at the bottom; the colour cues do the rest.
+    # Already hand-cut to a transparent PNG, so the pipeline just squares it and rebuilds the
+    # sheet — src is the game sprite itself, and the write-back is idempotent. (The 3D render
+    # this replaced used cut_from_scene; that strategy stays available for future characters.)
     "toad": dict(
-        src="toad's_head.jpg",
-        cut=lambda p: cut_from_scene(p, (8, 5, 370, 346)),
+        src=str(HEADS_OUT / "toad_head.png"),
+        cut=load_precut,
+    ),
+    # Hand-cut to a transparent PNG, same as mario/toad — squared in place, sheet rebuilt.
+    "luigi": dict(
+        src=str(HEADS_OUT / "luigi_head.png"),
+        cut=load_precut,
+    ),
+    # Flat art on a plain white background — flood-fill the background away. Unlike the old
+    # flat Mario sticker, Bowser has no black ink ring, so no strip_outline: shaving the rim
+    # would just eat the yellow snout and horns.
+    "bowser": dict(
+        src=str(SOURCES / "bowser_head.jpg"),
+        cut=cut_flat_background,
     ),
 }
 
@@ -209,10 +255,15 @@ def build_sheet(head):
 
 
 def main():
+    HEADS_OUT.mkdir(parents=True, exist_ok=True)
+    REFERENCE_OUT.mkdir(parents=True, exist_ok=True)
     for name, spec in CHARACTERS.items():
+        if not Path(spec["src"]).exists():
+            print(f"{name}: skipped — source art not found at {spec['src']}")
+            continue
         head = finish(*spec["cut"](spec["src"]))
-        head_path = f"{name}_head.png"
-        sheet_path = f"metris_blocks_{name}.png"
+        head_path = HEADS_OUT / f"{name}_head.png"
+        sheet_path = REFERENCE_OUT / f"metris_blocks_{name}.png"
         head.save(head_path)
         build_sheet(head).save(sheet_path)
         print(f"{name}: {head_path} {head.size} -> {sheet_path}")

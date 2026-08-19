@@ -1,5 +1,6 @@
 // ── The playfield grid and the rules that act on it ──
-// A cell is either null (empty) or a piece-type letter (its colour comes from PIECE_COLORS).
+// A cell is either null (empty) or a character name — the head it renders as, frozen when
+// the piece locked, so the stack keeps the mix of heads each piece fell with.
 
 let grid = [];
 
@@ -44,23 +45,44 @@ function dropDistance(p) {
   return d;
 }
 
-// Stamp the piece into the grid.
+// Stamp the piece into the grid, each cell remembering the character it locked as.
 function lockPiece(p) {
-  for (const [x, y] of pieceCells(p)) {
-    if (y >= 0) grid[y][x] = p.type;
+  for (const [x, y, character] of pieceCellsWithChars(p)) {
+    if (y >= 0) grid[y][x] = character;
   }
 }
 
-// Remove full rows, dropping everything above down. Returns the count cleared.
+// True once the stack reaches the very top row of the board.
+function topRowFilled() {
+  return grid[0].some((c) => c !== null);
+}
+
+// Remove full rows and collapse the stack. Returns what the caller needs to animate the
+// fall instead of teleporting the survivors: how many rows were cleared, and for every row
+// of the NEW grid how many rows its content dropped (`rowShift`), plus the farthest any
+// occupied row falls (`maxFall`, the length of the animation). The grid itself is already
+// left in its final, settled state — the animation is purely a visual offset on top of it.
 function clearLines() {
-  let cleared = 0;
+  const fullRows = new Set();
+  for (let y = 0; y < ROWS; y++) if (grid[y].every((c) => c !== null)) fullRows.add(y);
+  if (fullRows.size === 0) return { cleared: 0, rowShift: null, maxFall: 0 };
+
+  const newGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+  const rowShift = Array(ROWS).fill(0);
+  let target = ROWS - 1;
   for (let y = ROWS - 1; y >= 0; y--) {
-    if (grid[y].every((c) => c !== null)) {
-      grid.splice(y, 1);
-      grid.unshift(Array(COLS).fill(null));
-      cleared++;
-      y++; // re-check the row that just fell into this slot
-    }
+    if (fullRows.has(y)) continue;   // cleared row: drop it
+    newGrid[target] = grid[y];       // surviving row settles into `target`...
+    rowShift[target] = target - y;   // ...having fallen this many rows (0 if it didn't move)
+    target--;
   }
-  return cleared;
+
+  // Farthest any *occupied* row falls sets the animation length. Empty rows shift too, but
+  // moving nothing is invisible, so they must not stretch it out.
+  let maxFall = 0;
+  for (let y = 0; y < ROWS; y++)
+    if (rowShift[y] > maxFall && newGrid[y].some((c) => c !== null)) maxFall = rowShift[y];
+
+  grid = newGrid;
+  return { cleared: fullRows.size, rowShift, maxFall };
 }

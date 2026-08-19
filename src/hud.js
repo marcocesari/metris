@@ -5,8 +5,19 @@ const PANEL_X = MARGIN + BOARD_W + MARGIN;
 function drawPanel() {
   const cx = PANEL_X + PANEL_W / 2;
 
+  // Two white boxes: a big one for NEXT + stats, a small one for the version footer.
+  const smallBoxH = 60;
+  const smallBoxY = BOARD_Y + BOARD_H - smallBoxH;
+  const bigBoxH = 430; // shorter than the column: its lower edge sits well above the small box
+
+  stroke(0, 0, 0, 40);
+  strokeWeight(2);
+  fill(255);
+  rect(PANEL_X, BOARD_Y, PANEL_W, bigBoxH, 12);
+  rect(PANEL_X, smallBoxY, PANEL_W, smallBoxH, 12);
+
   // Next piece, previewed in a small framed box.
-  fill(230);
+  fill(40);
   noStroke();
   textAlign(CENTER, BASELINE);
   textSize(18);
@@ -15,7 +26,7 @@ function drawPanel() {
   const boxY = BOARD_Y + 40;
   const boxH = 4 * CELL;
   noFill();
-  stroke(255, 255, 255, 60);
+  stroke(0, 0, 0, 40);
   strokeWeight(2);
   rect(PANEL_X + 10, boxY, PANEL_W - 20, boxH, 8);
   drawNextPiece(PANEL_X + PANEL_W / 2, boxY + boxH / 2);
@@ -23,11 +34,12 @@ function drawPanel() {
   // Stats.
   let y = boxY + boxH + 46;
   const stat = (label, value) => {
-    fill(150);
+    fill(120);
+    noStroke();
     textAlign(LEFT, BASELINE);
     textSize(15);
     text(label, PANEL_X + 16, y);
-    fill(255);
+    fill(20);
     textAlign(RIGHT, BASELINE);
     textSize(24);
     text(value, PANEL_X + PANEL_W - 16, y + 24);
@@ -37,17 +49,16 @@ function drawPanel() {
   stat('LINES', game.lines);
   stat('LEVEL', game.level);
 
-  // Character + version footer.
+  // Version footer, alone in the small box (a piece is a mix of heads, so there's no single
+  // "current character" left to name).
+  noStroke();
   fill(150);
-  textAlign(CENTER, BASELINE);
-  textSize(14);
-  text(game.character.toUpperCase() + '  (C to switch)', cx, BOARD_Y + BOARD_H - 24);
-  fill(90);
+  textAlign(CENTER, CENTER);
   textSize(11);
-  text(GAME_VERSION, cx, BOARD_Y + BOARD_H - 6);
+  text(GAME_VERSION, cx, smallBoxY + smallBoxH / 2);
 }
 
-// Draw the upcoming piece centred at (cx, cy), using its own colour + the current head.
+// Draw the upcoming piece centred at (cx, cy), with the same per-cell heads it will spawn with.
 function drawNextPiece(cx, cy) {
   const shape = PIECES[nextPieceType][0];
   const xs = shape.map((c) => c[0]);
@@ -58,15 +69,14 @@ function drawNextPiece(cx, cy) {
   const ox = cx - (w * s) / 2 - Math.min(...xs) * s;
   const oy = cy - (h * s) / 2 - Math.min(...ys) * s;
 
-  const head = heads[game.character];
-  for (const [gx, gy] of shape) {
-    const px = ox + gx * s;
-    const py = oy + gy * s;
-    noStroke();
-    const col = color(PIECE_COLORS[nextPieceType]);
-    col.setAlpha(115);
-    fill(col);
-    rect(px + 1, py + 1, s - 2, s - 2, 5);
-    if (head) image(head, px, py, s, s);
-  }
+  shape.forEach(([gx, gy], i) => {
+    const character = nextPieceChars[i];
+    const head = heads[character];
+    if (!head) return;
+    // Oversize per character exactly as the board does, so heads that under-fill their sprite
+    // (Bowser) don't look shrunken next to the others in a mixed piece.
+    const hs = s * headOversize(character);
+    const off = (s - hs) / 2;
+    image(head, ox + gx * s + off, oy + gy * s + off, hs, hs);
+  });
 }
