@@ -1,0 +1,74 @@
+This project is a non-commercial fan work.
+
+It is an unofficial, fan-made homage to the Super Mario series and to Tetris.
+It is not affiliated with, endorsed by, or sponsored by Nintendo or by Tetris
+Holding. All Mario, Toad, Luigi, Bowser, and related characters, names, music,
+and visual designs are trademarks and copyrights of Nintendo Co., Ltd.
+TETRIS is a registered trademark of Tetris Holding, LLC. All rights belong to
+their respective owners.
+
+Please do not sell, redistribute for profit, or use this project or any of its
+assets in any commercial context.
+
+================================================================================
+1. GAME CODE  —  MIT License
+================================================================================
+
+Copyright (c) 2026 Marco Cesari
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The MIT license above applies ONLY to the original code written for this
+project: the JavaScript game (sketch.js, src/) and the Python asset pipeline
+(pipeline/). It does NOT apply to any of the image or audio assets in the
+assets/ directory, nor to the source artwork in pipeline/sources/ and the
+sheets generated from it in pipeline/reference/.
+
+================================================================================
+2. IMAGE & AUDIO ASSETS  —  Fair-use fan credits
+================================================================================
+
+The character heads, wallpaper, and music in this repository are derived from
+Nintendo material and are used here for a non-commercial, educational fan
+project. They remain the intellectual property of Nintendo Co., Ltd.
+
+Images:
+
+  - assets/heads/mario_head.png    — Mario, cut from fan-shared artwork
+  - assets/heads/toad_head.png     — Toad, cut from fan-shared artwork
+  - assets/heads/luigi_head.png    — Luigi, cut from fan-shared artwork
+  - assets/heads/bowser_head.png   — Bowser, cut from fan-shared artwork
+  - assets/wallpapers/super_mario_bros_wonder_switch_2_wallpaper.jpg
+                                   — Super Mario Bros. Wonder promotional art
+  - pipeline/sources/, pipeline/reference/
+                                   — the source artwork the heads are cut from,
+                                     and the preview sheets generated from it
+
+Audio (original Super Mario soundtracks composed by Koji Kondo):
+
+  - assets/music/music_ground.mp3    — Super Mario Bros. ground theme
+  - assets/music/music_gameover.mp3  — Super Mario Bros. game over theme
+  - assets/music/sfx_drop.wav        — Super Mario sound effect
+
+Tetris itself was created by Alexey Pajitnov in 1984. This project implements
+the classic falling-block rules independently; no Tetris code or assets are
+included.
+
+If you are a rights holder and would like any asset removed, please open an
+issue on the project's GitHub repository and it will be taken down promptly.
